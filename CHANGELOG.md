@@ -6,6 +6,24 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-11-30
+
+### Added
+
+- New food: an "AI / JSON" tab. Describe the food, take the prompt to any AI chat and paste the
+  JSON reply; it fills every field. The form also has a barcode field.
+- The amount sheet takes a typed, fractional number of pieces (e.g. 1.5).
+- A Telegram channel card in More.
+
+### Changed
+
+- The Telegram link in the app is now t.me/wellnessandroid.
+- Activity: reminders moved to the top of the page.
+
+### Fixed
+
+- Editing a food no longer drops its alternative search names.
+
 ## [0.9.1] — 2026-11-24
 
 ### Fixed

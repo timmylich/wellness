@@ -33,8 +33,8 @@ object Actions {
 
   // ---- nutrition ------------------------------------------------------------------------
 
-  fun logFood(food: Food, grams: Double, meal: String, date: String = todayKey(), pieces: Int? = null) {
-    val e = FoodEntry(uid(), date, System.currentTimeMillis(), meal, food, grams, pieces?.takeIf { it > 1 })
+  fun logFood(food: Food, grams: Double, meal: String, date: String = todayKey(), pieces: Double = 1.0) {
+    val e = FoodEntry(uid(), date, System.currentTimeMillis(), meal, food, grams).withCount(pieces)
     set { it.copy(foodLog = it.foodLog + e) }
   }
 

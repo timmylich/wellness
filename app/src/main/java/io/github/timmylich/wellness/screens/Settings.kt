@@ -430,7 +430,7 @@ private fun SupportPage() {
   Card {
     Button(dict["donation.money"], Modifier.fillMaxWidth(), icon = "donate", subtitle = dict["donation.moneyHint"]) { Nav.push(Route.Support) }
     Button(dict["donation.star"], Modifier.fillMaxWidth(), kind = "secondary", icon = "star") { openUrl(ctx, Updates.REPO_URL) }
-    Button(dict["donation.telegram"], Modifier.fillMaxWidth(), kind = "secondary", icon = "send") { openUrl(ctx, TELEGRAM_URL) }
+    Button(dict["donation.telegram"], Modifier.fillMaxWidth(), kind = "secondary", icon = "send", subtitle = dict["donation.telegramHint"]) { openUrl(ctx, TELEGRAM_URL) }
   }
 }
 

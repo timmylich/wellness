@@ -121,7 +121,7 @@ Wellness is free and built in spare time. If it helps you:
 
 - ⭐ [Star the repository](https://github.com/timmylich/wellness) — it helps others find it
 - 💳 Donate via Tribute (cards, crypto, SBP): [in Telegram](https://t.me/tribute/app?startapp=dRVs) · [in the browser](https://web.tribute.tg/d/RVs)
-- 📣 Follow the author on Telegram: [@timmylich_portfolio](https://t.me/timmylich_portfolio)
+- 📣 Follow the author on Telegram: [@wellnessandroid](https://t.me/wellnessandroid)
 
 <details>
 <summary>Crypto addresses</summary>
@@ -189,7 +189,7 @@ Icons: Lucide (ISC).
 
 **Поддержать автора**: ⭐ [звезда на GitHub](https://github.com/timmylich/wellness) ·
 💳 Tribute — карты, крипта, СБП ([в Telegram](https://t.me/tribute/app?startapp=dRVs),
-[в браузере](https://web.tribute.tg/d/RVs)) · 📣 [Telegram-канал](https://t.me/timmylich_portfolio).
+[в браузере](https://web.tribute.tg/d/RVs)) · 📣 [Telegram-канал](https://t.me/wellnessandroid).
 Адреса криптокошельков — в разделе [Support the project](#support-the-project).
 
 Лицензия — [GNU AGPL v3](LICENSE): код можно использовать и изменять, но любые распространяемые

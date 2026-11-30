@@ -433,20 +433,23 @@ private const val PIECE_G_STEP = 10.0
 fun AmountForm(
   food: Food,
   initialGrams: Double? = null,
-  initialPieces: Int? = null,
+  initialPieces: Double? = null,
   submitLabel: String? = null,
   onEditData: (() -> Unit)? = null,
   onDelete: (() -> Unit)? = null,
-  onSubmit: (grams: Double, pieces: Int) -> Unit,
+  onSubmit: (grams: Double, pieces: Double) -> Unit,
 ) {
   val dict = L
-  val startPieces = max(1, initialPieces ?: 1)
-  var pieces by remember { mutableIntStateOf(startPieces) }
+  val startPieces = initialPieces ?: 1.0
+  var pieces by remember { mutableStateOf(numStr(startPieces)) }
   var perPiece by remember {
     mutableStateOf(numStr(if (initialGrams != null) (initialGrams / startPieces * 10).roundToLong() / 10.0 else food.servingG ?: 100.0))
   }
   val pp = parseNum(perPiece) ?: 0.0
-  val g = (pieces * pp * 10).roundToLong() / 10.0
+  val count = parseNum(pieces) ?: 0.0
+  // Rounded, so 1.1 − 1 is 0.1.
+  val step = { by: Int -> pieces = numStr(((count + by) * 100).roundToLong() / 100.0) }
+  val g = (count * pp * 10).roundToLong() / 10.0
   val n = entryNutrients(food.per100g, g)
   val quick = (PORTIONS + listOfNotNull(food.servingG)).filter { it > 0 }.distinct().sorted()
   val stepBtn = Modifier.size(48.dp, 46.dp)
@@ -466,12 +469,9 @@ fun AmountForm(
   }
   if (food.per100g.sodium == null || food.per100g.sodium == 0.0) T(dict["food.noSalt"], size = 12, color = c.high)
   Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    Box(stepBtn.tap(enabled = pieces > 1) { pieces = max(1, pieces - 1) }.background(c.accentSoft, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon("minus", 22.dp, c.accent) }
-    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-      T(dict["food.pieces"], dim = true, size = 12)
-      T(pieces.toString(), size = 22, bold = true)
-    }
-    Box(stepBtn.tap { pieces++ }.background(c.accentSoft, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon("plus", 22.dp, c.accent) }
+    Box(stepBtn.tap(enabled = count > 1) { step(-1) }.background(c.accentSoft, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon("minus", 22.dp, c.accent) }
+    Field(pieces, { pieces = it }, Modifier.weight(1f), label = dict["food.pieces"])
+    Box(stepBtn.tap { step(1) }.background(c.accentSoft, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon("plus", 22.dp, c.accent) }
   }
   Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Box(stepBtn.tap(enabled = pp > PIECE_G_STEP) { perPiece = numStr(max(PIECE_G_STEP, pp - PIECE_G_STEP)) }.background(c.accentSoft, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon("minus", 22.dp, c.accent) }
@@ -487,7 +487,7 @@ fun AmountForm(
   }
   Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     if (onDelete != null) Button(dict["common.delete"], Modifier.weight(1f), kind = "danger", onClick = onDelete)
-    Button(submitLabel ?: dict["common.add"], Modifier.weight(2f), enabled = g > 0) { if (g > 0) onSubmit(g, pieces) }
+    Button(submitLabel ?: dict["common.add"], Modifier.weight(2f), enabled = g > 0) { if (g > 0) onSubmit(g, count) }
   }
 }
 

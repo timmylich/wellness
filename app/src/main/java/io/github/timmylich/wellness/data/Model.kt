@@ -124,6 +124,16 @@ data class FoodEntry(
   val grams: Double,
   /** How many pieces the grams were entered as. */
   val pieces: Int? = null,
+  /** Fractional piece count; separate because older versions read [pieces] as a whole number. */
+  val piecesFraction: Double? = null,
+) {
+  val count get() = piecesFraction ?: pieces?.toDouble()
+}
+
+/** Stores how many pieces the grams were entered as; a single piece is not recorded. */
+fun FoodEntry.withCount(n: Double) = copy(
+  pieces = if (n > 1 && n % 1.0 == 0.0) n.toInt() else null,
+  piecesFraction = n.takeIf { it > 0 && it % 1.0 != 0.0 },
 )
 
 @Serializable

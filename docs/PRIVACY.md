@@ -3,7 +3,7 @@
 _Last updated: 2026-11-13_
 
 Wellness is an open-source health tracker developed by an individual developer
-(contact: [t.me/timmylich_portfolio](https://t.me/timmylich_portfolio),
+(contact: [t.me/wellnessandroid](https://t.me/wellnessandroid),
 [github.com/timmylich/wellness](https://github.com/timmylich/wellness)).
 
 ## What data the app handles
@@ -52,7 +52,7 @@ Changes to this policy are published in this file in the repository.
 # Политика конфиденциальности — Wellness
 
 Wellness — приложение с открытым кодом от частного разработчика
-(связь: [t.me/timmylich_portfolio](https://t.me/timmylich_portfolio)).
+(связь: [t.me/wellnessandroid](https://t.me/wellnessandroid)).
 
 Все введённые данные (профиль, питание, вода, шаги, тренировки, давление, замеры, продукты,
 медицинские записи и их фото) хранятся **только на вашем устройстве**. Нет аккаунтов, наших

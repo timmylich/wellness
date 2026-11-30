@@ -54,6 +54,7 @@ import io.github.timmylich.wellness.data.WorkoutEntry
 import io.github.timmylich.wellness.data.WorkoutTemplate
 import io.github.timmylich.wellness.data.ActivityReminder
 import io.github.timmylich.wellness.data.uid
+import io.github.timmylich.wellness.data.withCount
 import io.github.timmylich.wellness.lib.BASELINE_STEPS
 import io.github.timmylich.wellness.lib.FILL_PRESETS
 import io.github.timmylich.wellness.lib.fillFood
@@ -475,7 +476,7 @@ fun Nutrition() {
     if (sorted.isEmpty()) Empty(dict["nutrition.emptyLog"])
     for (e in sorted) {
       val n = entryNutrients(e)
-      val amount = if (e.pieces != null) "${e.pieces} × ${fmt(e.grams / e.pieces)}" else fmt(e.grams)
+      val amount = e.count?.let { "${fmt(it, 2)} × ${fmt(e.grams / it)}" } ?: fmt(e.grams)
       ListItem(
         e.food.name,
         "${timeLabel(e.time)} · $amount ${dict["units.g"]} · ${dict["nutrients.protein.short"]} ${fmt(n[Nutrient.Protein])} ${dict["nutrients.fat.short"]} ${fmt(n[Nutrient.Fat])} ${dict["nutrients.carbs.short"]} ${fmt(n[Nutrient.Carbs])}",
@@ -492,7 +493,7 @@ fun Nutrition() {
   editing?.let { e ->
     AppSheet({ editing = null }) {
       AmountForm(
-        e.food, e.grams, e.pieces, dict["common.save"],
+        e.food, e.grams, e.count, dict["common.save"],
         onEditData = {
           close()
           Nav.push(Route.FoodEdit(entry = e.id))
@@ -502,7 +503,7 @@ fun Nutrition() {
           close()
         },
       ) { g, p ->
-        Actions.updateFoodEntry(e.id) { it.copy(grams = g, pieces = p.takeIf { x -> x > 1 }) }
+        Actions.updateFoodEntry(e.id) { it.copy(grams = g).withCount(p) }
         close()
       }
     }
@@ -655,6 +656,21 @@ fun Activity() {
 
   DateNav(date) { picked = it.takeIf { d -> d != Today.key } }
   Card {
+    H(dict["activity.remind.title"], "bell", right = { T("+ ${dict["activity.remind.add"]}", Modifier.tap { reminder = ActivityReminder(uid(), start = Today.key) }, color = c.accent) })
+    T(dict["activity.remind.hint"], dim = true, size = 13)
+    if (!s.notifications.enabled && d.activityReminders.isNotEmpty()) {
+      T(dict["activity.remind.notifOff"], color = c.high, size = 13)
+      Button(dict["activity.remind.notifOn"], Modifier.fillMaxWidth(), kind = "secondary", icon = "bell") { Nav.push(Route.Settings("notifications")) }
+    }
+    if (d.activityReminders.isEmpty()) Empty(dict["activity.remind.empty"])
+    for (r in d.activityReminders) ListItem(
+      if (r.kind == "steps") dict.t("activity.remind.stepsItem", fmt(r.steps)) else r.text.ifBlank { dict["activity.remind.taskTitle"] },
+      (if (r.everyDays <= 1) dict["activity.remind.daily"] else dict.t("activity.remind.everyN", r.everyDays)) + ", " + clock(r.hour, r.minute),
+      right = if (r.on) null else ({ T("—", dim = true) }),
+      onDelete = { Actions.removeActivityReminder(r.id) },
+    ) { reminder = r }
+  }
+  Card {
     H(dict["activity.steps"], "activity", right = { T(dict["common.edit"], Modifier.tap { sheet = ActivitySheet.Steps }, color = c.accent) })
     T(fmt(steps), size = 40, bold = true)
     Bar((steps / s.stepGoal).toFloat(), if (steps >= s.stepGoal) c.ok else c.accent, 10.dp)
@@ -695,21 +711,6 @@ fun Activity() {
   Card {
     H(dict["activity.byDay"], right = { PeriodPicker(period) { period = it } })
     BarChart(chart.map { (l, v) -> BarDatum(l, v, if (v >= s.stepGoal) c.ok else c.accent) }, target = s.stepGoal)
-  }
-  Card {
-    H(dict["activity.remind.title"], "bell", right = { T("+ ${dict["activity.remind.add"]}", Modifier.tap { reminder = ActivityReminder(uid(), start = Today.key) }, color = c.accent) })
-    T(dict["activity.remind.hint"], dim = true, size = 13)
-    if (!s.notifications.enabled && d.activityReminders.isNotEmpty()) {
-      T(dict["activity.remind.notifOff"], color = c.high, size = 13)
-      Button(dict["activity.remind.notifOn"], Modifier.fillMaxWidth(), kind = "secondary", icon = "bell") { Nav.push(Route.Settings("notifications")) }
-    }
-    if (d.activityReminders.isEmpty()) Empty(dict["activity.remind.empty"])
-    for (r in d.activityReminders) ListItem(
-      if (r.kind == "steps") dict.t("activity.remind.stepsItem", fmt(r.steps)) else r.text.ifBlank { dict["activity.remind.taskTitle"] },
-      (if (r.everyDays <= 1) dict["activity.remind.daily"] else dict.t("activity.remind.everyN", r.everyDays)) + ", " + clock(r.hour, r.minute),
-      right = if (r.on) null else ({ T("—", dim = true) }),
-      onDelete = { Actions.removeActivityReminder(r.id) },
-    ) { reminder = r }
   }
   reminder?.let { r -> AppSheet({ reminder = null }) { ReminderForm(r, Store.data.activityReminders.any { it.id == r.id }, close) } }
   sheet?.let { sh ->

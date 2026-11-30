@@ -1,0 +1,4 @@
+• New food: describe it, send the ready prompt to any AI chat, paste the JSON reply — the form fills itself.
+• Number of pieces can be typed and fractional, e.g. 1.5.
+• Activity reminders are at the top of the page.
+• New Telegram channel: t.me/wellnessandroid.

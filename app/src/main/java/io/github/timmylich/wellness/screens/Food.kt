@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -36,10 +40,12 @@ import io.github.timmylich.wellness.data.Nutrient
 import io.github.timmylich.wellness.data.Per100
 import io.github.timmylich.wellness.data.Store
 import io.github.timmylich.wellness.data.uid
+import io.github.timmylich.wellness.lib.FOOD_JSON_TEMPLATE
 import io.github.timmylich.wellness.lib.FoodCache
 import io.github.timmylich.wellness.lib.filterOnline
 import io.github.timmylich.wellness.lib.lookupBarcode
 import io.github.timmylich.wellness.lib.mergeResults
+import io.github.timmylich.wellness.lib.parseFoodJson
 import io.github.timmylich.wellness.lib.searchLocal
 import io.github.timmylich.wellness.lib.searchOnline
 import io.github.timmylich.wellness.lib.Today
@@ -63,6 +69,7 @@ import io.github.timmylich.wellness.ui.Route
 import io.github.timmylich.wellness.ui.Screen
 import io.github.timmylich.wellness.ui.Segmented
 import io.github.timmylich.wellness.ui.T
+import io.github.timmylich.wellness.ui.Toast
 import io.github.timmylich.wellness.ui.a
 import io.github.timmylich.wellness.ui.c
 import io.github.timmylich.wellness.ui.confirmDialog
@@ -71,6 +78,7 @@ import io.github.timmylich.wellness.ui.fmt
 import io.github.timmylich.wellness.ui.numStr
 import io.github.timmylich.wellness.ui.nutrientUnit
 import io.github.timmylich.wellness.ui.parseNum
+import io.github.timmylich.wellness.ui.scrollbar
 import io.github.timmylich.wellness.ui.showDialog
 import io.github.timmylich.wellness.ui.tap
 import kotlinx.coroutines.Dispatchers
@@ -246,6 +254,10 @@ fun FoodEdit(r: Route.FoodEdit) {
   var brand by rememberSaveable { mutableStateOf(existing?.brand ?: "") }
   var serving by rememberSaveable { mutableStateOf(numStr(existing?.servingG)) }
   val values = remember { mutableStateMapOf<Nutrient, String>().apply { Nutrient.entries.forEach { put(it, numStr(existing?.per100g?.get(it))) } } }
+  var barcode by rememberSaveable { mutableStateOf(existing?.barcode ?: "") }
+  var aliases by remember { mutableStateOf(existing?.aliases) }
+  val canAi = existing == null && !r.quick
+  var tab by rememberSaveable { mutableStateOf("manual") }
   var baseQuery by remember { mutableStateOf("") }
   var baseName by remember { mutableStateOf<String?>(null) }
   val baseResults = remember(baseQuery, d.foods, dict.lang) { searchLocal(baseQuery.trim(), d.foods, dict.lang).take(6) }
@@ -256,7 +268,23 @@ fun FoodEdit(r: Route.FoodEdit) {
   }
   Screen(title) {
     if (entry != null) T(dict["food.entryEditNote"], dim = true, size = 13)
-    if (existing == null && !r.quick) Card {
+    if (canAi) Segmented(tab, listOf("manual" to dict["food.ai.manual"], "ai" to dict["food.ai.tab"])) { tab = it }
+    if (tab == "ai") {
+      FoodAi { f ->
+        name = f.name
+        brand = f.brand ?: ""
+        serving = numStr(f.servingG)
+        barcode = f.barcode ?: ""
+        aliases = f.aliases
+        Nutrient.entries.forEach { values[it] = numStr(f.per100g[it]) }
+        baseName = null
+        // Back to the form: the values can be checked before saving.
+        tab = "manual"
+        Toast.show(dict["food.ai.applied"])
+      }
+      return@Screen
+    }
+    if (canAi) Card {
       T(dict["food.base"], size = 16, bold = true)
       T(baseName?.let { "✓ $it" } ?: dict["food.baseHint"], dim = true, size = 13)
       Field(baseQuery, { baseQuery = it }, Modifier.fillMaxWidth(), numeric = false, placeholder = dict["food.basePick"], search = true)
@@ -277,6 +305,7 @@ fun FoodEdit(r: Route.FoodEdit) {
         Field(brand, { brand = it }, Modifier.weight(1f), label = dict["food.edit.brand"], numeric = false)
         Field(serving, { serving = it }, Modifier.weight(1f), label = dict["food.edit.serving"], suffix = dict["units.g"])
       }
+      if (!r.quick) Field(barcode, { barcode = it }, Modifier.fillMaxWidth(), label = dict["food.edit.barcode"])
     }
     Card {
       T(if (r.quick) dict["food.edit.perPortion"] else dict["food.edit.per100"], size = 18, bold = true)
@@ -294,7 +323,7 @@ fun FoodEdit(r: Route.FoodEdit) {
       if (per100.kcal == null) return@Button showDialog(dict["food.edit.needKcal"])
       val food = Food(
         id = existing?.id ?: "custom-${uid()}", name = name.trim(), brand = brand.trim().ifEmpty { null }, source = existing?.source ?: "custom",
-        barcode = existing?.barcode, servingG = parseNum(serving), per100g = per100,
+        barcode = barcode.trim().ifEmpty { null }, aliases = aliases, servingG = parseNum(serving), per100g = per100,
       )
       when {
         entry != null -> Actions.updateFoodEntry(entry.id) { it.copy(food = food.copy(id = entry.food.id, source = entry.food.source)) }
@@ -313,6 +342,37 @@ fun FoodEdit(r: Route.FoodEdit) {
         Actions.deleteFood(saved.id)
         Nav.pop()
       }
+    }
+  }
+}
+
+/** Describe the food → prompt for an AI chat → paste its JSON reply, which fills the form. */
+@Composable
+private fun FoodAi(onFood: (Food) -> Unit) {
+  val dict = L
+  // Saveable: the user leaves for the chat in between.
+  var description by rememberSaveable { mutableStateOf("") }
+  var reply by rememberSaveable { mutableStateOf("") }
+  var prompt by remember(description, dict) { mutableStateOf(dict.t("food.ai.prompt", description.trim(), FOOD_JSON_TEMPLATE)) }
+  Card {
+    H(dict["food.ai.describe"], "edit")
+    T(dict["food.ai.describeHint"], dim = true, size = 13)
+    Field(description, { description = it }, Modifier.fillMaxWidth(), numeric = false, multiline = true, placeholder = dict["food.ai.describePh"])
+  }
+  if (description.isNotBlank()) Card {
+    H(dict["food.ai.send"], "send")
+    T(dict["food.ai.sendHint"], dim = true, size = 13)
+    AiPrompt(prompt) { prompt = it }
+  }
+  Card {
+    H(dict["food.ai.paste"], "copy")
+    T(dict["food.ai.pasteHint"], dim = true, size = 13)
+    val scroll = rememberScrollState()
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().heightIn(max = 280.dp).clip(RoundedCornerShape(12.dp)).scrollbar(scroll, c.accent).verticalScroll(scroll)) {
+      Field(reply, { reply = it }, Modifier.fillMaxWidth(), numeric = false, multiline = true, placeholder = "{ … }")
+    }
+    Button(dict["food.ai.apply"], Modifier.fillMaxWidth(), big = true, enabled = reply.isNotBlank()) {
+      parseFoodJson(reply)?.let(onFood) ?: showDialog(dict["food.ai.invalid"])
     }
   }
 }

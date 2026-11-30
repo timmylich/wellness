@@ -67,7 +67,7 @@ import io.github.timmylich.wellness.ui.c
 import io.github.timmylich.wellness.ui.tap
 import kotlinx.coroutines.launch
 
-const val TELEGRAM_URL = "https://t.me/timmylich_portfolio"
+const val TELEGRAM_URL = "https://t.me/wellnessandroid"
 private const val TRIBUTE_TELEGRAM_URL = "https://t.me/tribute/app?startapp=dRVs"
 private const val TRIBUTE_WEB_URL = "https://web.tribute.tg/d/RVs"
 
@@ -152,6 +152,7 @@ private val GROUPS = listOf(
 @Composable
 fun More() = TabPage(L["tabs.more"]) {
   val dict = L
+  val ctx = LocalContext.current
   for ((g, items) in GROUPS) {
     T(dict["more.groups.$g"].uppercase(), Modifier.padding(top = 4.dp, start = 4.dp), dim = true, size = 12, bold = true, spacing = 0.8f)
     Card(gap = 0.dp, vertical = 4.dp) {
@@ -178,6 +179,11 @@ fun More() = TabPage(L["tabs.more"]) {
         }
       }
     }
+  }
+  Card {
+    H(dict["donation.telegramTitle"], "send")
+    T(dict["donation.telegramText"], dim = true, size = 13)
+    Button(dict["donation.telegram"], Modifier.fillMaxWidth(), icon = "send") { openUrl(ctx, TELEGRAM_URL) }
   }
   Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
     Logo(28.dp)
@@ -293,7 +299,7 @@ fun DonationPrompt() {
       T(dict["donation.text"], dim = true, center = true)
       Button(dict["donation.star"], Modifier.fillMaxWidth(), kind = "secondary", icon = "star") { go { openUrl(ctx, Updates.REPO_URL) } }
       Button(dict["donation.money"], Modifier.fillMaxWidth(), icon = "donate", subtitle = dict["donation.moneyHint"]) { go { Nav.push(Route.Support) } }
-      Button(dict["donation.telegram"], Modifier.fillMaxWidth(), kind = "secondary", icon = "send") { go { openUrl(ctx, TELEGRAM_URL) } }
+      Button(dict["donation.telegram"], Modifier.fillMaxWidth(), kind = "secondary", icon = "send", subtitle = dict["donation.telegramHint"]) { go { openUrl(ctx, TELEGRAM_URL) } }
       Button(dict["donation.later"], Modifier.fillMaxWidth(), kind = "ghost") { close() }
     }
   }

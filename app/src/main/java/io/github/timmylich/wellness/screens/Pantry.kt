@@ -782,10 +782,38 @@ private fun pantryLines(items: List<PantryItem>, today: String, dict: io.github.
 private fun copyText(ctx: android.content.Context, text: String) =
   (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("prompt", text))
 
+/** An editable prompt with ways to take it to an AI chat: copy, share, or copy and open a site. */
+@Composable
+internal fun AiPrompt(text: String, onText: (String) -> Unit) {
+  val dict = L
+  val ctx = LocalContext.current
+  val copy = {
+    copyText(ctx, text)
+    Toast.show(dict["pantry.export.copied"])
+  }
+  // A window onto the prompt: the field grows inside, the box scrolls with a visible bar.
+  val textScroll = rememberScrollState()
+  Box(Modifier.fillMaxWidth().heightIn(max = 280.dp).clip(RoundedCornerShape(12.dp)).scrollbar(textScroll, c.accent).verticalScroll(textScroll)) {
+    Field(text, onText, Modifier.fillMaxWidth(), numeric = false, multiline = true)
+  }
+  HRow {
+    Button(dict["pantry.export.copy"], Modifier.weight(1f), kind = "secondary", icon = "copy") { copy() }
+    Button(dict["pantry.share.send"], Modifier.weight(1f), kind = "secondary", icon = "send") {
+      ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+    }
+  }
+  T(dict["pantry.export.where"], Modifier.padding(top = 4.dp), bold = true, size = 14)
+  Wrap(6.dp) {
+    for ((name, url) in AI_CHATS) Chip(name, icon = "globe") {
+      copy()
+      openUrl(ctx, url)
+    }
+  }
+}
+
 @Composable
 private fun PantryExport() {
   val dict = L
-  val ctx = LocalContext.current
   val d = Store.data
   val today = Today.key
   var kind by remember { mutableStateOf(PROMPTS[0]) }
@@ -793,10 +821,6 @@ private fun PantryExport() {
   val list = remember(d.pantry, today, dict, dates) { pantryLines(d.pantry, today, dict, dates) }
   // Editable copy of the prompt; starts over when the prompt kind or the product list changes.
   var text by remember(kind, list) { mutableStateOf(dict.t("pantry.export.$kind.text", list)) }
-  val copy = {
-    copyText(ctx, text)
-    Toast.show(dict["pantry.export.copied"])
-  }
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     H(dict["pantry.export.title"], "send")
     T(dict["pantry.export.hint"], dim = true, size = 12)
@@ -806,24 +830,7 @@ private fun PantryExport() {
     }
     Wrap(6.dp) { for (k in PROMPTS) Chip(dict["pantry.export.$k.title"], active = k == kind) { kind = k } }
     Toggle(dict["pantry.export.dates"], dates) { dates = it }
-    // A window onto the prompt: the field grows inside, the box scrolls with a visible bar.
-    val textScroll = rememberScrollState()
-    Box(Modifier.fillMaxWidth().heightIn(max = 280.dp).clip(RoundedCornerShape(12.dp)).scrollbar(textScroll, c.accent).verticalScroll(textScroll)) {
-      Field(text, { text = it }, Modifier.fillMaxWidth(), numeric = false, multiline = true)
-    }
-    HRow {
-      Button(dict["pantry.export.copy"], Modifier.weight(1f), kind = "secondary", icon = "copy") { copy() }
-      Button(dict["pantry.share.send"], Modifier.weight(1f), kind = "secondary", icon = "send") {
-        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
-      }
-    }
-    T(dict["pantry.export.where"], Modifier.padding(top = 4.dp), bold = true, size = 14)
-    Wrap(6.dp) {
-      for ((name, url) in AI_CHATS) Chip(name, icon = "globe") {
-        copy()
-        openUrl(ctx, url)
-      }
-    }
+    AiPrompt(text) { text = it }
     T(dict["pantry.export.privacy"], dim = true, size = 11)
   }
 }
